@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Categorías</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto py-8">
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">Categorías</h1>
+            <!-- Botón eliminado, ahora se usa el grid editable -->
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Tarjeta para nueva categoría -->
+            <div x-data="{
+                nombre: '', descripcion: '', creando: false, error: '',
+                crear() {
+                    if (!this.nombre.trim()) {
+                        this.error = 'El nombre es obligatorio'; return;
+                    }
+                    fetch('/api/categoria', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ nombre: this.nombre, descripcion: this.descripcion })
+                    }).then(async r => {
+                        if (r.ok) { window.location.reload(); }
+                        else { let d = await r.json(); this.error = d.error || 'Error'; }
+                    });
+                }
+            }" class="bg-white rounded-lg shadow p-6 flex flex-col gap-2 border-2 border-dashed border-blue-400">
+                <div class="flex flex-col gap-2">
+                    <input x-model="nombre" placeholder="Nueva categoría..." class="border rounded px-2 py-1" />
+                    <textarea x-model="descripcion" placeholder="Descripción (opcional)" class="border rounded px-2 py-1"></textarea>
+                </div>
+                <div class="flex gap-2 mt-2">
+                    <button @click="crear()" class="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">Crear</button>
+                </div>
+                <div x-text="error" class="text-red-500 text-sm"></div>
+            </div>
+            {% for categoria in categorias %}
+            <div x-data="categoriaGrid({{ categoria.id }}, '{{ categoria.nombre|escape }}', '{{ categoria.descripcion|escape }}')" class="bg-white rounded-lg shadow p-6 flex flex-col gap-2">
+                <template x-if="!editando">
+                    <div>
+                        <a :href="detalleUrl" class="text-xl font-semibold text-blue-700 hover:underline" x-text="nombre"></a>
+                        <p class="text-gray-600" x-text="descripcion"></p>
+                    </div>
+                </template>
+                <template x-if="editando">
+                    <div class="flex flex-col gap-2">
+                        <input x-model="nombre" class="border rounded px-2 py-1" />
+                        <textarea x-model="descripcion" class="border rounded px-2 py-1"></textarea>
+                    </div>
+                </template>
+                <div class="flex gap-2 mt-2">
+                    <button x-show="!editando" @click="editando=true" class="bg-yellow-400 text-white px-3 py-1 rounded hover:bg-yellow-500">Editar</button>
+                    <button x-show="editando" @click="guardar()" class="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700">Guardar</button>
+                    <button x-show="editando" @click="cancelar()" class="bg-gray-400 text-white px-3 py-1 rounded hover:bg-gray-500">Cancelar</button>
+                    <button @click="eliminar()" class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600">Eliminar</button>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-span-full text-center text-gray-500">No hay categorías aún.</div>
+            {% endfor %}
+        </div>
+        <script>
+        function categoriaGrid(id, nombre, descripcion) {
+            return {
+                id, nombre, descripcion, editando: false,
+                detalleUrl: `/categoria/${id}`,
+                oldNombre: nombre, oldDescripcion: descripcion,
+                guardar() {
+                    fetch(`/api/categoria/${id}`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ nombre: this.nombre, descripcion: this.descripcion })
+                    }).then(r => { if(r.ok) this.editando = false; });
+                },
+                cancelar() {
+                    this.nombre = this.oldNombre;
+                    this.descripcion = this.oldDescripcion;
+                    this.editando = false;
+                },
+                eliminar() {
+                    if(confirm('¿Eliminar esta categoría?')) {
+                        fetch(`/api/categoria/${id}`, { method: 'DELETE' })
+                        .then(r => { if(r.ok) window.location.reload(); });
+                    }
+                }
+            }
+        }
+        </script>
+    </div>
+</body>
+</html>

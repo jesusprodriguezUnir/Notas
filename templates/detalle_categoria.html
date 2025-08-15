@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+</head>
+<head>
+    <meta charset="UTF-8">
+    <title>{{ categoria.nombre }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto py-8">
+        <div class="mb-6">
+            <a href="{{ url_for('index') }}" class="text-blue-600 hover:underline">&larr; Volver al listado de categorías</a>
+        </div>
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-800">{{ categoria.nombre }}</h1>
+                <p class="text-gray-600">{{ categoria.descripcion }}</p>
+            </div>
+            <!-- Botón eliminado, ahora se usa el grid editable -->
+        </div>
+        <h2 class="text-xl font-semibold mb-4">Ítems</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Tarjeta para nuevo ítem -->
+            <div x-data="{
+                titulo: '', descripcion: '', error: '',
+                crear() {
+                    if (!this.titulo.trim()) {
+                        this.error = 'El título es obligatorio'; return;
+                    }
+                    fetch('/api/categoria/{{ categoria.id }}/item', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ titulo: this.titulo, descripcion: this.descripcion })
+                    }).then(async r => {
+                        if (r.ok) { window.location.reload(); }
+                        else { let d = await r.json(); this.error = d.error || 'Error'; }
+                    });
+                }
+            }" class="bg-white rounded-lg shadow p-5 flex flex-col gap-2 border-2 border-dashed border-blue-400">
+                <div class="flex flex-col gap-2">
+                    <input x-model="titulo" placeholder="Nuevo ítem..." class="border rounded px-2 py-1" />
+                    <textarea x-model="descripcion" placeholder="Descripción (opcional)" class="border rounded px-2 py-1"></textarea>
+                </div>
+                <div class="flex gap-2 mt-2">
+                    <button @click="crear()" class="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">Crear</button>
+                </div>
+                <div x-text="error" class="text-red-500 text-sm"></div>
+            </div>
+            {% for item in categoria.items %}
+            <div x-data="itemGrid({{ item.id }}, '{{ item.titulo|escape }}', '{{ item.descripcion|escape }}')" class="bg-white rounded-lg shadow p-5 flex flex-col gap-2">
+                <template x-if="!editando">
+                    <div>
+                        <div class="text-lg font-semibold text-gray-800" x-text="titulo"></div>
+                        <div class="text-gray-600" x-text="descripcion"></div>
+                    </div>
+                </template>
+                <template x-if="editando">
+                    <div class="flex flex-col gap-2">
+                        <input x-model="titulo" class="border rounded px-2 py-1" />
+                        <textarea x-model="descripcion" class="border rounded px-2 py-1"></textarea>
+                    </div>
+                </template>
+                <div class="flex gap-2 mt-2">
+                    <button x-show="!editando" @click="editando=true" class="bg-yellow-400 text-white px-3 py-1 rounded hover:bg-yellow-500">Editar</button>
+                    <button x-show="editando" @click="guardar()" class="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700">Guardar</button>
+                    <button x-show="editando" @click="cancelar()" class="bg-gray-400 text-white px-3 py-1 rounded hover:bg-gray-500">Cancelar</button>
+                    <button @click="eliminar()" class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600">Eliminar</button>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-span-full text-center text-gray-500">No hay ítems en esta categoría.</div>
+            {% endfor %}
+        </div>
+        <script>
+        function itemGrid(id, titulo, descripcion) {
+            return {
+                id, titulo, descripcion, editando: false,
+                oldTitulo: titulo, oldDescripcion: descripcion,
+                guardar() {
+                    fetch(`/api/item/${id}`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ titulo: this.titulo, descripcion: this.descripcion })
+                    }).then(r => { if(r.ok) this.editando = false; });
+                },
+                cancelar() {
+                    this.titulo = this.oldTitulo;
+                    this.descripcion = this.oldDescripcion;
+                    this.editando = false;
+                },
+                eliminar() {
+                    if(confirm('¿Eliminar este ítem?')) {
+                        fetch(`/api/item/${id}`, { method: 'DELETE' })
+                        .then(r => { if(r.ok) window.location.reload(); });
+                    }
+                }
+            }
+        }
+        </script>
+    </div>
+</body>
+</html>

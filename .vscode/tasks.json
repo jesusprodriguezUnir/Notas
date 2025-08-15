@@ -1,0 +1,29 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Iniciar aplicación Flask",
+			"type": "shell",
+			"command": "D:/Personal/Notas/.venv/Scripts/python.exe app.py",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Iniciar aplicación Flask",
+			"type": "shell",
+			"command": "D:/Personal/Notas/.venv/Scripts/python.exe app.py",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Iniciar aplicación Flask",
+			"type": "shell",
+			"command": "D:/Personal/Notas/.venv/Scripts/python.exe app.py",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}
